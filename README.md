@@ -2,9 +2,9 @@
 
 This repository will host the code for the paper
 
-> **ASSAY: Testing Harness Edits Where the Agent Fails**
-> Yang Meng\*, Jiachun Li\*, Qizheng Zhang, Zhenya Liu, Zhuokai Zhao†, Yuxin Chen†
-> \*Equal contribution, †Equal advising
+> **ASSAY: Testing Harness Edits Where the Agent Fails**  
+> Yang Meng\*, Jiachun Li\*, Qizheng Zhang, Zhenya Liu, Zhuokai Zhao†, Yuxin Chen†  
+> \*Equal contribution, †Equal advising  
 > Paper: arXiv link to be added
 
 ASSAY evolves the harness of a frozen LLM agent (its prompts, tools, memory and control logic). It merges repeated
