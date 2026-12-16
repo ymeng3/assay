@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSAY — Testing Harness Edits Where the Agent Fails</title>
+<style>
+:root { --ink:#161616; --paper:#fff; --muted:#595f66; --orange:#eb6834; --rust:#b3430f; --pass:#9ec5f4; --fail:#0d366b; --panel:#e9eff8; --line:#d5dae1; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,system-ui,-apple-system,sans-serif; line-height:1.6; }
+a { color:inherit; text-decoration:none; }
+.wrap { width:min(1180px,calc(100% - 64px)); margin:auto; }
+.dark { background:var(--panel); color:var(--ink); }
+nav { display:flex; align-items:center; justify-content:space-between; padding:24px 0; border-bottom:1px solid #c5d0e0; }
+.brand { font-weight:850; letter-spacing:.18em; font-size:19px; }
+.brand i { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--orange); margin-left:5px; }
+.navlinks { display:flex; gap:28px; font-size:15px; font-weight:650; color:var(--ink); }
+.navlinks a { padding:3px 0; border-bottom:2px solid var(--orange); transition:color .15s; }
+.navlinks a:hover { color:var(--rust); }
+.hero { display:grid; grid-template-columns:1.05fr .95fr; gap:64px; align-items:center; padding:54px 0 56px; }
+.kicker { font:600 11px/1.4 ui-monospace,monospace; letter-spacing:.16em; text-transform:uppercase; }
+h1,h2,h3,p { margin-top:0; }
+h1,h2 { font-family:Georgia,serif; letter-spacing:-.04em; font-weight:500; line-height:1.06; }
+h1 { font-size:clamp(38px,4.8vw,62px); margin:0 0 24px; }
+h1 em { font-style:normal; color:#d9541f; }
+.lead { font-size:18px; color:#444b54; max-width:580px; line-height:1.7; }
+.authors { margin:25px 0; color:var(--ink); font-size:13px; line-height:1.9; }
+.pills { display:flex; flex-wrap:wrap; gap:10px; }
+.pill { border:1px solid #b3c0d2; border-radius:30px; padding:10px 16px; font-size:12px; color:#444b54; }
+.trace { border:1px solid #c5d0e0; background:#fff; border-radius:20px; padding:20px; box-shadow:0 18px 50px #0d366b14; }
+.trace-top { display:flex; justify-content:space-between; color:#5d656e; font:11px ui-monospace,monospace; letter-spacing:.08em; }
+svg { width:100%; height:auto; display:block; }
+.trace-note { font-size:12px; color:#595f66; border-top:1px solid var(--line); padding-top:16px; }
+section { padding:76px 0; } .problem { padding-bottom:40px; } #method { padding-top:64px; }
+.section-head { display:grid; grid-template-columns:1fr 2fr; gap:36px; margin-bottom:48px; }
+.kicker { color:var(--rust); padding-top:8px; }
+h2 { font-size:clamp(30px,3.6vw,48px); margin-bottom:18px; }
+.intro { color:var(--muted); font-size:17px; max-width:690px; }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:15px; padding:30px; min-height:245px; }
+.number { font:12px ui-monospace,monospace; color:var(--rust); letter-spacing:.1em; }
+.card h3 { font:500 28px Georgia,serif; letter-spacing:-.03em; margin:32px 0 12px; }
+.card p { color:#595f66; font-size:15px; margin-bottom:0; }
+.problem { border-top:1px solid var(--line); }
+.problem-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.problem-grid article { border-top:2px solid var(--ink); padding:24px 8px 0 0; }
+.problem-grid h3 { font:500 25px Georgia,serif; margin:8px 0; }
+.problem-grid p { color:var(--muted); max-width:470px; }
+.results { background:var(--panel); }
+.metrics { display:grid; grid-template-columns:1fr 1fr 1fr; border-top:1px solid #c5d0e0; }
+.metric { padding:32px 28px 8px 0; }
+.metric strong { display:block; font:500 clamp(36px,4.2vw,54px) Georgia,serif; letter-spacing:-.05em; }
+.metric span { color:#4f565e; font-size:14px; }
+.scope { margin-top:40px; border-top:1px solid #c5d0e0; padding-top:22px; display:flex; flex-wrap:wrap; gap:10px; }
+.scope span { border:1px solid #c5d0e0; border-radius:25px; padding:6px 13px; font-size:12px; }
+.note { font-size:13px; color:#595f66; max-width:820px; margin:24px 0 0; }
+footer { background:#fff; color:#595f66; border-top:1px solid var(--line); padding:46px 0; font-size:13px; }
+footer .wrap { display:flex; justify-content:space-between; gap:30px; flex-wrap:wrap; }
+@media (max-width:760px) { .wrap { width:min(100% - 36px,1180px); } .navlinks { gap:14px; } .hero,.section-head { grid-template-columns:1fr; gap:25px; } .hero { padding:39px 0 40px; } section { padding:52px 0; } .problem { padding-bottom:28px; } #method { padding-top:44px; } .cards,.problem-grid,.metrics { grid-template-columns:1fr; } .card { min-height:0; } .metric { border-bottom:1px solid #c5d0e0; } }
+.institutions { display:flex; align-items:center; gap:16px; margin:-8px auto -8px 30px; } .school-mark { flex:none; width:46px; height:46px; background:#fff center/auto 38px no-repeat; border-radius:6px; } .school-mark.chicago { background-image:url("ASSAY-logo-uchicago.svg"); } .school-mark.mit { width:82px; background-image:url("ASSAY-logo-mit.svg"); background-size:auto 31px; } .school-mark.stanford { background-image:url("ASSAY-logo-stanford.png"); } @media (max-width:600px) { nav { flex-wrap:wrap; row-gap:20px; } .institutions { order:-1; width:100%; margin:0; } }
+/* interactive parts */
+button { font:inherit; }
+.btn { border:1px solid var(--ink); background:var(--ink); color:#fff; border-radius:30px; padding:9px 17px; font-size:13px; cursor:pointer; }
+.btn:hover { background:#3a3a3a; } .btn.ghost { background:transparent; color:var(--ink); border-color:#b9c1cb; } .btn.ghost:hover { background:transparent; border-color:var(--ink); } .btn:disabled { opacity:.4; cursor:default; }
+:focus-visible { outline:2px solid var(--orange); outline-offset:3px; }
+.trace-play { display:flex; align-items:center; gap:14px; min-height:44px; margin-bottom:16px; font-size:12px; line-height:1.45; color:#33383e; }
+.trace-play .btn { flex:none; background:var(--orange); border-color:var(--orange); color:#161616; font-weight:600; } .trace-play .btn:hover { background:#f07f50; }
+.run-dot { opacity:0; transform-box:fill-box; transform-origin:center; } .run-dot.on { opacity:1; } .run-dot.think { animation:think .7s ease-in-out infinite alternate; } @keyframes think { to { transform:scale(1.28); } }
+.mark { fill:#fff; stroke:#c3c9d1; stroke-width:2; } .mark.hit { fill:var(--c); stroke:var(--c); }
+.log { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 16px; font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#33383e; } .log > div { background:#f5f7fb; border:1px solid var(--line); border-radius:9px; padding:9px 12px; min-width:0; } .log b { display:block; font-weight:600; font-size:11px; color:#595f66; margin-bottom:3px; } .log div div { height:6.4em; white-space:pre; overflow:hidden; } .log div div div { height:auto; animation:none; } .log .wait::after { content:'▍'; animation:blink .5s steps(2) infinite; } @keyframes blink { 50% { opacity:0; } } .log .old { color:#8a9099; } .log .pass { color:#1f5fae; font-weight:600; } .log .fail { color:var(--fail); font-weight:600; }
+.card[role=tab] { cursor:pointer; transition:border-color .2s, box-shadow .2s; } .card[role=tab]:hover { border-color:#9aa5b3; }
+.card[aria-selected=true] { border-color:var(--orange); box-shadow:inset 0 3px 0 var(--orange); }
+.demo { background:#fff; border:1px solid var(--line); border-radius:15px; margin-top:16px; padding:30px; }
+.demo[hidden] { display:none; }
+.demo-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:40px; align-items:center; min-height:330px; } .demo-grid > * { min-width:0; }
+.demo h4 { font:500 22px/1.25 Georgia,serif; letter-spacing:-.02em; margin:0 0 10px; }
+.demo p { color:#595f66; font-size:14px; margin:0 0 16px; } .demo .edit { border-left:3px solid var(--orange); padding-left:12px; color:var(--ink); }
+.demo .verdict { color:var(--ink); min-height:44px; } .demo .row { display:flex; flex-wrap:wrap; gap:10px; }
+.demo-note { font-size:12px; color:#6a7078; margin:22px 0 0 !important; }
+.node { cursor:pointer; } .node:focus { outline:none; } .node .halo { fill:none; stroke:transparent; stroke-width:3; } .node:hover .halo { stroke:#c3c9d1; } .node:focus-visible .halo, .node.sel .halo { stroke:#161616; }
+.stats { display:flex; gap:28px; margin:0 0 16px; } .stats div { font-size:12px; color:#595f66; } .stats b { display:block; font:500 28px/1.15 Georgia,serif; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; }
+.cells { display:grid; grid-template-columns:repeat(10,1fr); gap:6px; } .cells.big { grid-template-columns:repeat(5,1fr); gap:10px; } .cells.big .cell { padding:13px 0; gap:9px; } .cells.big i { width:13px; height:13px; } .cells.big span { gap:6px; height:13px; }
+.cell { border:1px solid var(--line); border-radius:8px; padding:7px 0; display:grid; gap:5px; justify-items:center; background:#fff; transition:background .2s; }
+.cell.up { background:#e3eefb; border-color:#9ec5f4; } .cell.down { background:#c9d2de; border-color:#0d366b; }
+.cell span { display:flex; gap:3px; height:10px; align-items:center; } .cell i { width:9px; height:9px; border-radius:50%; border:1.5px solid #c9d1d4; } .cell i.f { background:var(--fail); border-color:var(--fail); } .cell i.p { background:var(--pass); border-color:#4f86c9; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12px; color:#595f66; margin:12px 0 0; } .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; border:1.5px solid var(--fail); background:var(--fail); margin-right:6px; vertical-align:-1px; } .legend i.p { background:var(--pass); border-color:#4f86c9; } .legend i.up { background:#e3eefb; border-color:#9ec5f4; border-radius:3px; } .legend i.down { background:#c9d2de; border-color:#0d366b; border-radius:3px; }
+.meter { position:relative; height:10px; border-radius:5px; background:#e6e9ee; margin:34px 0 8px; } .meter i { position:absolute; inset:0 auto 0 0; width:0; border-radius:5px; background:var(--orange); transition:width .35s; } .meter u { position:absolute; left:90%; top:-6px; height:22px; border-left:2px solid #161616; } .meter em { position:absolute; left:90%; top:-27px; transform:translateX(-50%); font:normal 12px/1 system-ui,sans-serif; color:#595f66; white-space:nowrap; }
+.demo label { display:block; font-size:13px; color:#595f66; margin-bottom:16px; } .demo label output { color:var(--ink); font-weight:600; } .demo input[type=range] { display:block; width:100%; margin-top:8px; accent-color:#161616; }
+.scope { align-items:center; } .scope button { border:1px solid #c5d0e0; border-radius:25px; padding:6px 13px; font-size:12px; line-height:1.6; background:transparent; color:inherit; cursor:pointer; } .scope button:hover { border-color:var(--ink); } .scope button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:#fff; }
+.scope .models { display:flex; gap:10px; margin-left:auto; }
+.chart { margin-top:22px; background:#fff; border:1px solid #c5d0e0; border-radius:15px; padding:28px 30px; } .chart-title { font-size:17px; margin:0 0 20px; min-height:27px; }
+.bar { display:grid; grid-template-columns:168px 1fr 48px 52px; gap:14px; align-items:center; font-size:14px; padding:5px 0; } .bar.ref1 { margin-top:12px; border-top:1px solid #c5d0e0; padding-top:17px; }
+.bar .track { height:16px; } .bar .track i { display:block; height:16px; width:0; background:var(--pass); border-radius:0 4px 4px 0; transition:width .45s; } .bar.ours .track i { background:var(--orange); } .bar.hand .track i { background:#6b727b; } .bar.start .track i { background:#ccd1d8; }
+.bar b, .bar small { text-align:right; font-variant-numeric:tabular-nums; } .bar b { font-weight:500; } .bar small { font-size:12px; color:#4f565e; } .bar.ours { font-weight:650; } .bar.ours b { font-weight:650; }
+@media (max-width:760px) { .demo, .chart { padding:22px 18px; } .demo-grid { grid-template-columns:1fr; gap:24px; min-height:0; } .cells { grid-template-columns:repeat(5,1fr); } .scope .models { margin-left:0; width:100%; } .bar { grid-template-columns:104px 1fr 38px 40px; gap:8px; font-size:13px; } }
+@media (max-width:760px) { .log { font-size:10.5px; gap:8px; } .log > div { padding:8px; } }
+@media (prefers-reduced-motion:reduce) { .run-dot.think, .log .wait::after { animation:none; } .bar .track i, .meter i { transition:none; } }
+/* problem figures */
+.mini { --o:40px; max-width:500px; margin-top:24px; font-size:13px; } .mini .scope { margin:0 0 18px; border:0; padding:0; } .mini .scope small { margin-left:auto; font-size:12px; color:#6a7078; }
+.strips { position:relative; } .strip { display:grid; grid-template-columns:repeat(15,1fr) var(--o); gap:3px; align-items:center; margin:0 0 5px; }
+.strip i { height:15px; border-radius:2px; border:1px solid transparent; transition:background .25s, border-color .25s, opacity .25s; } .strip b { font-size:12px; line-height:15px; font-weight:600; padding-left:5px; transition:opacity .25s; }
+.strip .none { border-color:#e0e4ea; } .strip .gone { display:none; } .strip .grey { background:#b5b1a9; } .strip .p { background:var(--pass); } .strip .f { background:var(--fail); } .strip b.f { background:none; color:var(--fail); } .strip b.p { background:none; color:#1f5fae; grid-column:span 3; } .strip .fires { outline:2.5px solid var(--orange); outline-offset:1px; }
+.fork { --w:calc((100% - var(--o) - 45px) / 15); position:absolute; top:-4px; bottom:1px; left:calc(2 * (var(--w) + 3px) - 3px); width:calc(var(--w) + 6px); border:2.5px solid var(--orange); border-radius:4px; opacity:0; transition:opacity .3s .15s; } .six .fork { opacity:1; }
+.ticks { display:grid; grid-template-columns:repeat(15,1fr) 40px; gap:3px; font-size:12px; color:#595f66; margin:4px 0 12px; } .ticks span:first-child { grid-column:3 / span 6; color:var(--rust); font-weight:600; opacity:0; transition:opacity .3s; } .ticks span:last-child { grid-column:9 / span 7; text-align:right; } .six + .ticks span:first-child { opacity:1; }
+.arm { margin:0 0 3px; color:var(--ink); font-weight:600; } .arm + .strip { margin-bottom:3px; } .problem-grid .mini .tag { font-size:12px; margin:0 0 15px; } .problem-grid .mini .say { color:var(--ink); font-size:14px; min-height:45px; margin:0; max-width:none; }
+a.pill { transition:border-color .15s, color .15s; } a.pill:hover { border-color:var(--ink); color:var(--ink); }
+.contact { display:flex; gap:28px; align-items:flex-start; } .contact .who { color:var(--ink); font-weight:600; margin-bottom:12px; } .qr { display:block; width:34px; height:34px; margin:0 auto 2px; }
+.qr-open { display:block; padding:0; border:0; background:none; color:inherit; font-size:12px; line-height:1.45; text-align:center; cursor:zoom-in; border-radius:6px; } .qr-open span { display:block; } .qr-open .more { color:var(--ink); text-decoration:underline; text-decoration-color:var(--orange); text-decoration-thickness:1.5px; text-underline-offset:3px; } .qr-open:hover .more { color:var(--rust); }
+#qr-box { width:min(400px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; border:0; border-radius:16px; padding:22px; background:#fff; color:var(--ink); text-align:center; box-shadow:0 24px 80px #0005; } #qr-box::backdrop { background:#1616168c; } #qr-box h2 { font:600 16px/1.4 Inter,system-ui,sans-serif; letter-spacing:0; margin:0 0 8px; } #qr-box img { display:block; width:min(340px,100%,calc(100dvh - 190px)); height:auto; margin:0 auto; } #qr-box p { color:#595f66; font-size:14px; margin:4px 0 14px; }
+.email { position:relative; } .email::after { content:attr(data-address); position:absolute; left:0; top:calc(100% + 8px); padding:5px 10px; border-radius:6px; background:var(--ink); color:#fff; white-space:nowrap; opacity:0; visibility:hidden; transition:opacity .15s; } .email:hover::after, .email:focus-visible::after { opacity:1; visibility:visible; }
+@media (max-width:760px) { .contact { flex-wrap:wrap; } }
+/* rule list */
+.rules { margin-top:22px; } .rules .btn.ghost { border-color:#9aa8bd; } .rules-box { background:#fff; border:1px solid #c5d0e0; border-radius:15px; padding:26px 30px 10px; margin-top:16px; } .rules-box[hidden] { display:none; }
+.rules-src { color:#595f66; font-size:14px; margin:0 0 6px; } .rules ol { margin:0; padding:0; list-style:none; counter-reset:r; } .rules li { counter-increment:r; position:relative; padding:18px 0 18px 34px; border-top:1px solid var(--line); } .rules li:first-child { border-top:0; } .rules li::before { content:counter(r); position:absolute; left:0; top:18px; color:var(--rust); font:600 14px/1.6 ui-monospace,monospace; }
+.rule-when { font-weight:600; font-size:15px; } .rule-kind { font-size:12px; color:#595f66; margin:2px 0 8px; } .rule-kind code { font:12px ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap:anywhere; } .rules li p { margin:0; font-size:14px; color:#33383e; max-width:880px; }
+@media (max-width:760px) { .rules-box { padding:20px 18px 6px; } .rules li { padding-left:26px; } }
+</style>
+</head>
+<body>
+<header class="dark">
+    <div class="wrap">
+        <nav aria-label="Main navigation"><a class="brand" href="#top">ASSAY<i></i></a><div class="institutions" role="group" aria-label="Author affiliations"><span class="school-mark chicago" role="img" aria-label="University of Chicago"></span><span class="school-mark mit" role="img" aria-label="Massachusetts Institute of Technology"></span><span class="school-mark stanford" role="img" aria-label="Stanford University"></span></div><div class="navlinks"><a href="#problem">Problem</a><a href="#method">Method</a><a href="#results">Results</a></div></nav>
+        <div class="hero" id="top">
+        <div><h1>Testing harness edits <em>where the agent fails.</em></h1><p class="lead">ASSAY turns a proposed harness edit into a testable hypothesis at a particular execution state.</p><p class="authors">Yang Meng · Jiachun Li · Qizheng Zhang · Zhenya Liu · Zhuokai Zhao · Yuxin Chen</p><div class="pills"><a class="pill" href="https://arxiv.org/abs/2612.17171" target="_blank" rel="noopener">Paper</a><a class="pill" href="https://github.com/ymeng3/assay" target="_blank" rel="noopener">Code</a><a class="pill" href="#method">Explore the method ↓</a><a class="pill" href="#contact">Contact us</a></div></div>
+        <div class="trace">
+        <div class="trace-top"><span>ONE STATE · TWO CONTINUATIONS</span><span>ASSAY / 01</span></div>
+        <svg viewBox="0 30 500 244" role="img" aria-label="A shared state branches into paired continuations with and without an edit">
+            <path d="M45 150 H220 M220 150 C280 150 280 72 350 72 H452 M220 150 C280 150 280 228 350 228 H452" fill="none" stroke="#0d366b" stroke-width="4"/>
+            <path d="M220 150 C280 150 280 72 350 72 H452" fill="none" stroke="#9ec5f4" stroke-width="5"/><path d="M45 150 H220" fill="none" stroke="#a9a59d" stroke-width="4"/><path id="hero-on" d="M45 150 H220 C280 150 280 72 350 72 H452" fill="none"/><path id="hero-off" d="M45 150 H220 C280 150 280 228 350 228 H452" fill="none"/>
+            <circle cx="45" cy="150" r="7" fill="#8f8b83"/><circle cx="100" cy="150" r="7" fill="#8f8b83"/><circle cx="155" cy="150" r="7" fill="#8f8b83"/>
+            <circle cx="220" cy="150" r="18" fill="#eb6834" opacity=".16"/><circle cx="220" cy="150" r="9" fill="#fff" stroke="#eb6834" stroke-width="4"/>
+            <circle cx="452" cy="72" r="7" fill="#9ec5f4"/><circle cx="452" cy="228" r="7" fill="#0d366b"/>
+            <g fill="#33383e" font-family="system-ui,sans-serif" font-size="13"><text x="45" y="190">shared prefix</text><text x="175" y="120">same state</text><text x="324" y="50">WITH EDIT</text><text x="300" y="263">WITHOUT EDIT</text><text id="end-on" x="452" y="102" text-anchor="middle" font-weight="600"></text><text id="end-off" x="452" y="258" text-anchor="middle" font-weight="600"></text></g><g id="marks"></g><circle id="dot-off" class="run-dot" cx="45" cy="150" r="10" fill="#fff" stroke="#0d366b" stroke-width="4"/><circle id="dot-on" class="run-dot" cx="45" cy="150" r="10" fill="#fff" stroke="#5f9be6" stroke-width="4"/>
+            </svg>
+            <div class="log" aria-hidden="true"><div><b>With edit</b><div id="log-on"></div></div><div><b>Without edit</b><div id="log-off"></div></div></div>
+            <div class="trace-play"><button class="btn" type="button" id="hero-run">Run the task</button><span id="hero-say" aria-live="polite">Task: buy a queen-size mattress.</span></div>
+            <div class="trace-note">Compare paired continuations from the same point, rather than crediting an edit for an unrelated successful rerun.</div>
+            </div>
+            </div>
+            </div>
+            </header>
+            <main>
+            <section class="problem" id="problem"><div class="wrap"><div class="section-head"><div class="kicker">01 / The problem</div><div><h2>Outcomes say too little.</h2><p class="intro">A final pass or fail does not reveal where a trajectory went wrong—or whether a proposed edit actually helped.</p></div></div><div class="problem-grid"><article><div class="number">A / LOCALIZATION</div><h3>Where did the run diverge?</h3><p>Most methods run each task only once, so an unlucky run looks the same as a repeatable failure. The outcome also comes late: a run can go wrong many steps before it is marked as failed.</p>
+<div class="mini"><div class="scope" role="group" aria-label="How many runs to show"><button type="button" data-runs="1" aria-pressed="true">One run</button><button type="button" data-runs="6" aria-pressed="false">Six runs</button><small>One WebShop task</small></div><div class="strips" id="runs"><span class="fork"></span></div><div class="ticks" aria-hidden="true"><span>Step 3: paths part</span><span>Step 15: marked failed</span></div><p class="say" id="runs-say" aria-live="polite"></p></div></article><article><div class="number">B / ATTRIBUTION</div><h3>Did the edit cause the gain?</h3><p>Due to stochasticity, a rerun can pass with the original harness, or follow a path where the edit never activates. A pass alone is not evidence of the edit's effect.</p>
+<div class="mini"><div class="scope" role="group" aria-label="Switch the edit"><button type="button" data-edit="1" aria-pressed="true">Edit ON</button><button type="button" data-edit="0" aria-pressed="false">Edit OFF</button><small>Simplified example</small></div><p class="arm">Rerun from the start</p><div class="strip" id="arm-rerun"></div><p class="tag" id="tag-rerun"></p><p class="arm">Continue from the same state</p><div class="strip" id="arm-state"></div><p class="tag" id="tag-state"></p><p class="say" id="edit-say" aria-live="polite"></p></div></article></div></div></section>
+            <section id="method"><div class="wrap"><div class="section-head"><div class="kicker">02 / The approach</div><div><h2>Locate. Test. Admit.</h2><p class="intro">Each candidate change is evaluated as an intervention at a specific state—not just as a new harness with a better final score.</p></div></div><div class="cards" role="tablist" aria-label="The three steps"><article class="card" role="tab" id="tab-locate" aria-controls="demo-locate" aria-selected="true" tabindex="0"><div class="number">01 / LOCATE</div><h3>Find the fork</h3><p>Organize runs into a prefix tree and identify states where passing and failing trajectories part.</p></article><article class="card" role="tab" id="tab-test" aria-controls="demo-test" aria-selected="false" tabindex="-1"><div class="number">02 / TEST</div><h3>Compare at the state</h3><p>Replay the same state and run paired continuations with and without the candidate edit.</p></article><article class="card" role="tab" id="tab-admit" aria-controls="demo-admit" aria-selected="false" tabindex="-1"><div class="number">03 / ADMIT</div><h3>Check unseen states</h3><p>Repeat paired tests on held-out states and retain an edit only when the evidence indicates it still helps.</p></article></div>
+<div class="demo" id="demo-locate" role="tabpanel" aria-labelledby="tab-locate"><div class="demo-grid">
+<svg viewBox="0 0 560 300" role="group" aria-label="Four runs of one task merged into a tree">
+<g fill="none" stroke="#a9a59d" stroke-linecap="round"><path stroke-width="8" d="M55 150H175"/><path stroke="#9ec5f4" stroke-width="6" d="M175 150C235 150 235 92 300 92"/><path stroke="#0d366b" stroke-width="3" d="M175 150C235 150 235 235 300 235H505"/><path stroke="#9ec5f4" stroke-width="5" d="M300 92C360 92 360 46 425 46H505"/><path stroke="#0d366b" stroke-width="3" d="M300 92C360 92 360 152 425 152H505"/></g>
+<g id="nodes"></g>
+<g font-family="system-ui,sans-serif" font-size="13" font-weight="600"><text x="516" y="51" fill="#161616">pass</text><text x="516" y="157" fill="#0d366b">fail</text><text x="516" y="240" fill="#0d366b">fail</text></g>
+</svg>
+<div aria-live="polite"><h4 id="loc-title"></h4><div class="stats" id="loc-stats"></div><p id="loc-text"></p><p class="edit" id="loc-edit"></p><div class="row"><button class="btn" type="button" id="loc-next">Test this edit →</button></div></div>
+</div><p class="demo-note">Simulated example. Priorities and decisions follow the paper's formulas.</p></div>
+<div class="demo" id="demo-test" role="tabpanel" aria-labelledby="tab-test" hidden><div class="demo-grid">
+<div><div class="cells big" id="test-cells"></div><div class="legend"><span>Top row: with the edit</span><span>Bottom row: without</span><span><i class="p"></i>pass</span><span><i></i>fail</span><span><i class="up"></i>edit ahead</span><span><i class="down"></i>edit behind</span></div></div>
+<div><h4>Same state, with and without</h4><p class="edit" id="test-edit"></p><div class="stats"><div><b id="test-a">–</b>average gain</div><div><b id="test-p">–</b>chance the edit helps</div></div><p class="verdict" id="test-verdict" aria-live="polite"></p><div class="row"><button class="btn" type="button" id="test-one">Run one state</button><button class="btn ghost" type="button" id="test-all">Run the rest</button><button class="btn ghost" type="button" id="test-reset">Start over</button><button class="btn" type="button" id="test-next" hidden>Check unseen states →</button></div></div>
+</div><p class="demo-note">Simulated example with ten states; the paper tests up to 20. Two pairs run at each state.</p></div>
+<div class="demo" id="demo-admit" role="tabpanel" aria-labelledby="tab-admit" hidden><div class="demo-grid">
+<div><div class="cells" id="gate-cells"></div><div class="legend"><span>Top: with the edit</span><span>Bottom: without</span><span><i class="up"></i>rescue</span><span><i class="down"></i>regression</span></div><div class="meter"><em>admit at 0.90</em><i id="gate-bar"></i><u></u></div></div>
+<div><h4>Keep it only if it still helps</h4><label>Suppose the edit's true effect is <output id="gate-eff"></output><input type="range" id="gate-range" min="-30" max="60" step="5" value="30" aria-label="True effect of the edit, in points"></label><div class="stats"><div><b id="gate-n">0</b>unseen states</div><div><b id="gate-r">0 / 0</b>rescues / regressions</div><div><b id="gate-p">0.50</b>chance it helps</div></div><p class="verdict" id="gate-verdict" aria-live="polite"></p><div class="row"><button class="btn" type="button" id="gate-run">Run 5 pairs</button><button class="btn ghost" type="button" id="gate-reset">Start over</button></div></div>
+</div><p class="demo-note">Simulated outcomes, decided by the paper's stopping and admission rules. Without the edit, 30% of runs pass.</p></div>
+</div></section>
+            <section class="results" id="results"><div class="wrap"><div class="section-head"><div class="kicker">03 / Evaluation</div><div><h2>Evidence under the same budget.</h2><p class="intro">The paper evaluates harness evolution across four benchmarks and two models.</p></div></div><div class="metrics"><div class="metric"><strong>8 / 8</strong><span>settings in which ASSAY reports the highest test score among evolution methods</span></div><div class="metric"><strong>+5.6</strong><span>points on average over the strongest baseline, under the same rollout budget</span></div><div class="metric"><strong>4 × 2</strong><span>benchmarks by models in the reported evaluation</span></div></div><div class="scope"><button type="button" data-bench="0" aria-pressed="true">WebShop</button><button type="button" data-bench="1" aria-pressed="false">ScienceWorld</button><button type="button" data-bench="2" aria-pressed="false">AppWorld</button><button type="button" data-bench="3" aria-pressed="false">GAIA2</button><div class="models" role="group" aria-label="Model"><button type="button" data-model="0" aria-pressed="true">Qwen3.8-27B</button><button type="button" data-model="1" aria-pressed="false">DeepSeek V4.1-Flash</button></div></div><div class="chart"><p class="chart-title" id="chart-title" aria-live="polite"></p><div id="bars"></div><p class="note" id="chart-unit"></p></div>
+            <div class="rules"><button type="button" class="btn ghost" id="rules-open" aria-expanded="false" aria-controls="rules">See the admitted rules</button>
+            <div class="rules-box" id="rules" role="region" aria-label="WebShop rules" hidden><p class="rules-src">Five rules ASSAY admitted in one WebShop run with Qwen3.8-27B.</p><ol>
+              <li><div class="rule-when">About to page on without having opened any product</div><div class="rule-kind">Rewrites the action · <code>rewrite_paging_to_open_product</code></div><p>Instead of paging, the harness opened a listed product so you can verify its options and price. If it does not match the required options or price, return to the results and try another candidate or a narrower search.</p></li>
+              <li><div class="rule-when">About to page on without having opened any product</div><div class="rule-kind">Blocks the action once · <code>next_before_any_product</code></div><p>You are about to go to the next results page without opening any product. Titles on results pages are incomplete; click a product code that plausibly matches the instruction to check its attributes/options, or re-search with different key words.</p></li>
+              <li><div class="rule-when">Searched at least twice without buying</div><div class="rule-kind">Shows a note at every step · <code>multi_search_no_buy</code></div><p>You have searched multiple times without buying anything. You must click a product code, select the required options, and click buy now to earn a reward. Stop re-searching; commit to the best product on the current results page and verify its options match the instruction.</p></li>
+              <li><div class="rule-when">Paged on since the last search without opening any product</div><div class="rule-kind">Shows a note once · <code>paged_without_examining_product</code></div><p>You moved to the next results page without opening any product. The item you need may be on the page you just left or the one you are on. Click '&lt; prev' to go back (or stay), then click a product code to open its detail page and check attributes, options, and price BEFORE paging again. Blindly paging skips the right product and burns steps you cannot recover.</p></li>
+              <li><div class="rule-when">The last two searches returned the same first product</div><div class="rule-kind">Shows a note at every step · <code>futile_research_then_page</code></div><p>Your two searches returned the same first product, so the result list has not changed. The product you need is likely already on this page. Click a product code listed here to open it and verify its options and price, instead of paging to the next results page.</p></li>
+            </ol></div></div></div></section>
+            </main>
+            <footer><div class="wrap"><div><strong style="color:var(--ink);letter-spacing:.15em">ASSAY</strong><br>Testing Harness Edits Where the Agent Fails</div><div class="contact" id="contact" tabindex="-1" role="group" aria-label="Contact"><div><div class="who">Contact: Yang Meng</div><div class="pills"><a class="pill email" id="email" href="mailto:ymeng3@uchicago.edu" aria-label="Email ymeng3@uchicago.edu" data-address="ymeng3@uchicago.edu">Email</a><a class="pill" href="https://www.linkedin.com/in/ymeng3/" target="_blank" rel="noopener">LinkedIn</a></div></div>
+            <button type="button" class="qr-open" id="qr-open" aria-haspopup="dialog"><img class="qr" src="ASSAY-wechat-qr.png" width="34" height="34" alt=""><span>WeChat</span><span class="more">Enlarge QR</span></button></div></div></footer>
+            <dialog id="qr-box" aria-labelledby="qr-title"><h2 id="qr-title">WeChat: Yang Meng (Justin)</h2><img src="ASSAY-wechat-qr.png" width="340" height="340" alt="WeChat QR code for Yang Meng (Justin)"><p>Scan with WeChat to connect.</p><button type="button" class="btn" id="qr-close">Close</button></dialog>
+            <script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var NS = 'http://www.w3.org/2000/svg';
+
+  // ---- Hero: one task, replayed to the same state, then run twice ----
+  var prefix = ['search "mattress"', 'back', 'search "queen mattress"'], short = ['search mattress', 'back', 'search queen'];
+  var lanes = {
+    on: { path: $('hero-on'), dot: $('dot-on'), log: $('log-on'), end: $('end-on'), color: '#5f9be6', steps: ['open top match', 'choose queen', 'buy now'], done: 'pass', last: '✓ order placed', pace: [520, 980] },
+    off: { path: $('hero-off'), dot: $('dot-off'), log: $('log-off'), end: $('end-off'), color: '#0d366b', steps: [], done: 'fail', last: '✗ step limit', pace: [170, 430] }
+  };
+  for (var pg = 2; pg < 14; pg++) lanes.off.steps.push('next page → ' + pg);
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, still ? 0 : ms); }); }
+  function between(r) { return r[0] + Math.random() * (r[1] - r[0]); }
+  function spot(l, k) { // k = steps taken since the fork; below 0 is still the shared prefix
+    var full = l.path.getTotalLength(), shared = 175;
+    return l.path.getPointAtLength(k < 0 ? [0, 55, 110][k + 3] : shared + (full - shared) * k / l.steps.length);
+  }
+  function put(dot, p) { dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y); }
+  function hop(l, from, to) {
+    var t0 = null, full = l.path.getTotalLength(), n = l.steps.length;
+    function len(k) { return k < 0 ? [0, 55, 110][k + 3] : 175 + (full - 175) * k / n; }
+    return new Promise(function (ok) {
+      if (still) { put(l.dot, spot(l, to)); ok(); return; }
+      requestAnimationFrame(function go(now) {
+        if (t0 === null) t0 = now;
+        var t = Math.min(1, (now - t0) / 130), e = 1 - (1 - t) * (1 - t);
+        put(l.dot, l.path.getPointAtLength(len(from) + (len(to) - len(from)) * e));
+        if (t < 1) requestAnimationFrame(go); else ok();
+      });
+    });
+  }
+  function line(box, no, text, cls) {
+    var d = document.createElement('div'); d.className = cls || ''; d.textContent = (no ? (no < 10 ? ' ' : '') + no + '  ' : '') + text;
+    box.appendChild(d); while (box.children.length > 4) box.removeChild(box.firstChild); return d;
+  }
+  ['on', 'off'].forEach(function (key) { // step marks along each branch
+    var l = lanes[key]; l.marks = [];
+    for (var k = 1; k < l.steps.length; k++) { var p = spot(l, k), m = document.createElementNS(NS, 'circle'); m.setAttribute('cx', p.x); m.setAttribute('cy', p.y); m.setAttribute('r', key === 'on' ? 6 : 3.5); m.setAttribute('class', 'mark'); m.style.setProperty('--c', l.color); $('marks').appendChild(m); l.marks.push(m); }
+  });
+  function idle(l) { line(l.log, 1, '', 'wait'); }
+  idle(lanes.on); idle(lanes.off);
+  async function branch(l) {
+    for (var k = 0; k < l.steps.length; k++) {
+      var row = line(l.log, k + 4, '', 'wait');
+      await wait(between(l.pace));
+      row.className = ''; row.textContent = (k + 4 < 10 ? ' ' : '') + (k + 4) + '  ' + l.steps[k];
+      await hop(l, k, k + 1);
+      if (l.marks[k]) l.marks[k].classList.add('hit');
+    }
+    l.dot.classList.remove('think'); l.end.textContent = l.done; line(l.log, 0, l.last, l.done);
+  }
+  $('hero-run').addEventListener('click', async function () {
+    var btn = this, on = lanes.on, off = lanes.off, both = [on, off], say = $('hero-say');
+    btn.disabled = true; btn.textContent = 'Running';
+    both.forEach(function (l) { l.log.textContent = l.end.textContent = ''; l.marks.forEach(function (m) { m.classList.remove('hit'); }); put(l.dot, spot(l, -3)); l.dot.classList.add('on', 'think'); });
+    for (var i = 0; i < 3; i++) {
+      say.textContent = 'Replaying step ' + (i + 1) + ': ' + prefix[i]; await wait(330);
+      both.forEach(function (l) { line(l.log, i + 1, short[i], 'old'); });
+      await Promise.all(both.map(function (l) { return hop(l, i - 3, i - 2); }));
+    }
+    say.textContent = 'Same state. The edit fires on one side only.'; await wait(900);
+    say.textContent = 'Running both continuations…';
+    await Promise.all(both.map(branch));
+    say.textContent = 'Only the run with the edit passes, so the edit gets the credit.';
+    btn.disabled = false; btn.textContent = 'Replay';
+  });
+
+  // ---- Problem: step strips, one cell per step ----
+  function strip(box) { for (var i = 0; i < 15; i++) box.appendChild(document.createElement('i')); box.appendChild(document.createElement('b')); return box; }
+  function paint(box, cells, out) { for (var i = 0; i < 15; i++) box.children[i].className = cells[i] || 'gone'; box.lastChild.className = out ? out[0] : 'gone'; box.lastChild.textContent = out || ''; }
+  function fill(n, c) { return Array(n).fill(c); }
+  function toggle(attr, show) {
+    var bs = document.querySelectorAll('[data-' + attr + ']');
+    bs.forEach(function (b) { b.addEventListener('click', function () { bs.forEach(function (o) { o.setAttribute('aria-pressed', o === b); }); show(+b.getAttribute('data-' + attr)); }); });
+  }
+  var runs = []; // three failing and three passing runs of the same task (Figure 1 of the paper)
+  for (var r = 0; r < 6; r++) { var d = document.createElement('div'); d.className = 'strip'; $('runs').appendChild(strip(d)); runs.push(d); }
+  function showRuns(n) {
+    $('runs').classList.toggle('six', n === 6);
+    runs.forEach(function (box, k) {
+      if (n === 1) paint(box, fill(15, k ? 'none' : 'grey'), k ? '' : 'fail');
+      else if (k < 3) paint(box, ['grey', 'grey'].concat(fill(13, 'f')), 'fail');
+      else paint(box, ['grey', 'grey'].concat(fill(5, 'p')), 'pass');
+    });
+    $('runs-say').textContent = n === 1 ? 'Was this bad luck? If not, which of the 15 steps went wrong?' : 'Same task, same harness: three runs fail and three pass. They part 12 steps before the failure shows.';
+  }
+  toggle('runs', showRuns); showRuns(1);
+  strip($('arm-rerun')); strip($('arm-state'));
+  function showEdit(on) {
+    paint($('arm-rerun'), fill(7, 'p'), 'pass');
+    paint($('arm-state'), ['grey', 'grey'].concat(on ? fill(5, 'p') : fill(13, 'f')), on ? 'pass' : 'fail');
+    if (on) $('arm-state').children[2].classList.add('fires');
+    $('tag-rerun').textContent = on ? 'Takes another path, so the edit never fires.' : 'Same path, same result.';
+    $('tag-state').textContent = on ? 'The edit fires at step 3.' : 'No edit at step 3. The run goes on to the step limit.';
+    $('edit-say').textContent = on ? 'Both pass, so the rerun looks like a win for the edit.' : 'The rerun passes without the edit too. Only the same-state run shows what the edit does.';
+  }
+  toggle('edit', showEdit); showEdit(1);
+
+  // ---- Method tabs ----
+  var names = ['locate', 'test', 'admit'];
+  function open(name, focus) {
+    names.forEach(function (n) {
+      var on = n === name, tab = $('tab-' + n);
+      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; $('demo-' + n).hidden = !on;
+      if (on && focus) tab.focus({ preventScroll: true });
+    });
+  }
+  function reveal(n) { // on a phone the panel can sit below the fold
+    var p = $('demo-' + n); if (p.getBoundingClientRect().top > innerHeight * 0.7) p.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }
+  names.forEach(function (n, i) {
+    $('tab-' + n).addEventListener('click', function () { open(n); reveal(n); });
+    $('tab-' + n).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(n); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); open(names[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3], true); }
+    });
+  });
+
+  // ---- Locate ----
+  // priority(v) = g^2 / (h + 0.25) + 0.5 * sd, with success ~ Beta(1 + pass, 1 + fail)
+  function priority(w, l) {
+    var a = 1 + w, b = 1 + l, m = a / (a + b), sd = Math.sqrt(a * b / ((a + b) * (a + b) * (a + b + 1)));
+    return (m - 1) * (m - 1) / (m * (1 - m) + 0.25) + 0.5 * sd;
+  }
+  var nodes = [
+    { x: 55, y: 150, w: 2, l: 2, name: 'Search', text: 'All four runs are still together here, so nothing separates the passing ones from the failing ones.' },
+    { x: 175, y: 150, w: 2, l: 2, name: 'Results page', fork: 1, text: 'Three runs open an item. One keeps paging and fails. This is where its path leaves the passing runs.', edit: 'If the results show a match, open it instead of paging on.', on: 0.75, off: 0.3 },
+    { x: 300, y: 92, w: 2, l: 1, name: 'Item page', fork: 1, text: 'Two runs pick the requested option and pass. One skips it and fails.', edit: 'Before buying, select every option the task asks for.', on: 0.7, off: 0.35 },
+    { x: 300, y: 235, w: 0, l: 1, name: 'Next page', text: 'Only a failing run comes through here. The passing runs left one step earlier.' },
+    { x: 425, y: 46, w: 2, l: 0, name: 'Option set', text: 'Only passing runs come through here.' },
+    { x: 425, y: 152, w: 0, l: 1, name: 'Option missed', text: 'Only a failing run comes through here. The passing runs left one step earlier.' }
+  ], picked = nodes[1];
+  function mix(t) { var a = [158, 197, 244], b = [13, 54, 107]; return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join() + ')'; }
+  function el(tag, at, text) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; return e; }
+  nodes.forEach(function (n) {
+    var g = el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': n.name + ': ' + n.w + ' passing, ' + n.l + ' failing' });
+    g.appendChild(el('circle', { cx: n.x, cy: n.y, r: 30, fill: 'transparent' }));
+    g.appendChild(el('circle', { class: 'halo', cx: n.x, cy: n.y, r: 21 }));
+    if (n.fork) g.appendChild(el('circle', { cx: n.x, cy: n.y, r: 16, fill: '#fff', stroke: '#eb6834', 'stroke-width': 3 }));
+    g.appendChild(el('circle', { cx: n.x, cy: n.y, r: 10.5, fill: mix(n.l / (n.w + n.l)) }));
+    g.appendChild(el('text', { x: n.x, y: n.y - 29, 'text-anchor': 'middle', 'font-size': 13, 'font-family': 'system-ui,sans-serif', fill: '#161616' }, n.name));
+    g.appendChild(el('text', { x: n.x, y: n.y + 38, 'text-anchor': 'middle', 'font-size': 12, 'font-family': 'system-ui,sans-serif', fill: '#595f66' }, n.w + ' pass · ' + n.l + ' fail'));
+    function choose() { pick(n); }
+    g.addEventListener('click', choose);
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+    n.g = g; $('nodes').appendChild(g);
+  });
+  function stat(v, label) { var d = document.createElement('div'), b = document.createElement('b'); b.textContent = v; d.appendChild(b); d.appendChild(document.createTextNode(label)); return d; }
+  function pick(n) {
+    nodes.forEach(function (m) { m.g.classList.toggle('sel', m === n); });
+    $('loc-title').textContent = n.fork ? n.name + ': the runs part here' : n.name;
+    var s = $('loc-stats'); s.textContent = '';
+    s.appendChild(stat(n.w + ' / ' + n.l, 'pass / fail')); if (n.fork) s.appendChild(stat(priority(n.w, n.l).toFixed(2), 'priority'));
+    $('loc-text').textContent = n.text;
+    $('loc-edit').hidden = $('loc-next').hidden = !n.fork;
+    if (n.fork) { $('loc-edit').textContent = 'Proposed edit: ' + n.edit; if (picked !== n) { picked = n; testReset(); } }
+  }
+  $('loc-next').addEventListener('click', function () { open('test', true); });
+
+  // ---- Shared: cells and random draws ----
+  function coin(p) { return Math.random() < p ? 1 : 0; }
+  function gamma(k) { var s = 0; while (k-- > 0) s -= Math.log(1 - Math.random()); return s; }
+  function beta(a, b) { var x = gamma(a); return x / (x + gamma(b)); }
+  function signed(v) { v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v); }
+  function cell(on, off, width) {
+    var d = document.createElement('div'), diff = 0; d.className = 'cell';
+    [on, off].forEach(function (arm, k) {
+      var s = document.createElement('span');
+      for (var i = 0; i < width; i++) { var c = document.createElement('i'); if (arm) { c.className = arm[i] ? 'p' : 'f'; diff += k ? -arm[i] : arm[i]; } s.appendChild(c); }
+      d.appendChild(s);
+    });
+    if (diff > 0) d.classList.add('up'); if (diff < 0) d.classList.add('down');
+    return d;
+  }
+  function draw(box, rows, slots, width) { box.textContent = ''; for (var i = 0; i < slots; i++) box.appendChild(cell(rows[i] && rows[i][0], rows[i] && rows[i][1], width)); }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+
+  // ---- Test: two pairs at each of ten states ----
+  var T = [], TN = 10;
+  function pLocal() {
+    var hit = 0, M = 4000;
+    for (var m = 0; m < M; m++) { var d = 0; T.forEach(function (r) { var a = sum(r[0]), b = sum(r[1]); d += beta(1 + a, 3 - a) - beta(1 + b, 3 - b); }); if (d > 0) hit++; }
+    return hit / M;
+  }
+  function testDraw() {
+    draw($('test-cells'), T, TN, 2); $('test-edit').textContent = 'Edit: ' + picked.edit;
+    var n = T.length, done = n === TN, a = n ? sum(T.map(function (r) { return (sum(r[0]) - sum(r[1])) / 2; })) / n : 0, p = n ? pLocal() : 0;
+    var ok = done && a > 0 && p >= 0.9;
+    $('test-a').textContent = n ? signed(a * 100) : '–'; $('test-p').textContent = n ? p.toFixed(2) : '–';
+    $('test-one').hidden = $('test-all').hidden = done; $('test-next').hidden = !ok;
+    $('test-verdict').textContent = !n ? 'Each state is replayed, then continued twice with the edit and twice without.'
+      : !done ? n + ' of ' + TN + ' states run.'
+      : ok ? 'It passes: the chance that it helps is at least 0.90. Next, states the proposer never saw.'
+      : 'It stops here: the chance that it helps is below 0.90.';
+  }
+  function testRun(k) { while (k-- > 0 && T.length < TN) T.push([[coin(picked.on), coin(picked.on)], [coin(picked.off), coin(picked.off)]]); testDraw(); }
+  function testReset() { T = []; testDraw(); }
+  $('test-one').addEventListener('click', function () { testRun(1); });
+  $('test-all').addEventListener('click', function () { testRun(TN); });
+  $('test-reset').addEventListener('click', testReset);
+  $('test-next').addEventListener('click', function () { open('admit', true); });
+
+  // ---- Admit: batches of five, plan of 20, at most 120 ----
+  var G = [], over = false;
+  // P_adm = P[Bin(up + down + 1, 1/2) <= up]
+  function pAdmit(up, down) { var n = up + down + 1, c = 1, s = 0; for (var k = 0; k <= up; k++) { s += c; c = c * (n - k) / (k + 1); } return s / Math.pow(2, n); }
+  function passes(up, down, n) { return n >= 4 && up > down && pAdmit(up, down) >= 0.9; }
+  function counts() { var c = [0, 0, 0]; G.forEach(function (r) { var d = r[0][0] - r[1][0]; c[d > 0 ? 0 : d < 0 ? 1 : 2]++; }); return c; }
+  function settled(c, n) { // share of completed plans that keep the current decision
+    var now = passes(c[0], c[1], n), same = 0, M = 2000;
+    for (var m = 0; m < M; m++) {
+      var a = gamma(1 + c[0]), b = gamma(1 + c[1]), o = gamma(2 + c[2]), t = a + b + o, u = c[0], d = c[1];
+      for (var i = n; i < 20; i++) { var x = Math.random() * t; if (x < a) u++; else if (x < a + b) d++; }
+      if (passes(u, d, 20) === now) same++;
+    }
+    return same / M >= 0.99;
+  }
+  function gateDraw(msg) {
+    var c = counts(), n = G.length, p = pAdmit(c[0], c[1]);
+    draw($('gate-cells'), G, Math.max(20, Math.ceil(n / 10) * 10), 1);
+    $('gate-n').textContent = n; $('gate-r').textContent = c[0] + ' / ' + c[1]; $('gate-p').textContent = p.toFixed(2); $('gate-bar').style.width = p * 100 + '%';
+    $('gate-eff').textContent = signed(+$('gate-range').value) + ' points'; $('gate-verdict').textContent = msg; $('gate-run').disabled = over;
+  }
+  function gateReset() { G = []; over = false; gateDraw('Set the true effect, then see whether the test finds it.'); }
+  $('gate-range').addEventListener('input', gateReset); $('gate-reset').addEventListener('click', gateReset);
+  $('gate-run').addEventListener('click', function () {
+    var eff = +$('gate-range').value;
+    for (var i = 0; i < 5; i++) G.push([[coin(0.3 + eff / 100)], [coin(0.3)]]);
+    var c = counts(), n = G.length, p = pAdmit(c[0], c[1]), yes = passes(c[0], c[1], n), msg;
+    if (n < 20) over = settled(c, n);
+    else over = !(p >= 0.5 && p < 0.9 && (c[0] - c[1]) / n >= 0.1 && n < 120);
+    if (!over) msg = n < 20 ? 'Not settled yet. More states could still change the decision.' : 'Still close after ' + n + ' states, so the test continues.';
+    else if (yes) msg = eff > 0 ? 'Admitted after ' + n + ' states.' : 'Admitted after ' + n + ' states, although the true effect is ' + (eff ? 'negative' : 'zero') + '. The test can be wrong.';
+    else msg = eff > 0 ? 'Rejected after ' + n + ' states. The test missed an edit that helps.' : 'Rejected after ' + n + ' states.';
+    gateDraw(msg);
+  });
+
+  // ---- Results: test scores per benchmark and model ----
+  var bench = ['WebShop', 'ScienceWorld', 'AppWorld', 'GAIA2'], units = ['success, %', 'score, 0–100', 'success, %', 'success, %'], at = [0, 0];
+  var rows = [
+    ['ASSAY', 'ours', 60.0, 58.6, 89.2, 92.4, 78.6, 82.1, 54.5, 62.3],
+    ['SkillOpt', '', 45.1, 50.1, 85.2, 89.3, 68.2, 78.0, 49.7, 53.1],
+    ['Meta-Harness', '', 51.5, 50.8, 81.0, 85.4, 60.1, 69.6, 43.4, 53.1],
+    ['GEPA', '', 41.0, 53.5, 82.7, 82.6, 65.8, 69.0, 43.4, 57.5],
+    ['Best-of-N', '', 45.3, 45.6, 82.5, 86.3, 56.3, 75.3, 45.9, 54.7],
+    ['Hand-written', 'hand ref1', 16.8, 24.5, 41.6, 21.7, 57.3, 83.1, 45.6, 55.0],
+    ['Starting harness', 'start', 15.5, 39.0, 74.1, 81.2, 14.0, 40.3, 45.9, 52.8]
+  ];
+  rows.forEach(function (r) {
+    var d = document.createElement('div'); d.className = 'bar ' + r[1];
+    d.innerHTML = '<span></span><span class="track"><i></i></span><b></b><small></small>'; d.firstChild.textContent = r[0]; r.el = d; $('bars').appendChild(d);
+  });
+  function chart() {
+    var k = 2 + at[0] * 2 + at[1], us = rows[0][k], next = rows.slice(1, 5).sort(function (a, b) { return b[k] - a[k]; })[0], hand = rows[5][k];
+    rows.forEach(function (r) {
+      r.el.querySelector('i').style.width = r[k] + '%'; r.el.querySelector('b').textContent = r[k].toFixed(1);
+      var g = r[k] - us; r.el.querySelector('small').textContent = r === rows[0] ? '' : (g > 0 ? '+' : '−') + Math.abs(g).toFixed(1);
+    });
+    $('chart-title').textContent = 'ASSAY is ' + (us - next[k]).toFixed(1) + ' points above ' + next[0] + ', the next best evolution method' + (hand > us ? ', and ' + (hand - us).toFixed(1) + ' below the hand-written agent.' : '.');
+    $('chart-unit').textContent = bench[at[0]] + ' test ' + units[at[0]] + '. The last column is the gap to ASSAY.';
+  }
+  [['bench', 0], ['model', 1]].forEach(function (g) {
+    var bs = document.querySelectorAll('[data-' + g[0] + ']');
+    bs.forEach(function (b) { b.addEventListener('click', function () { at[g[1]] = +b.getAttribute('data-' + g[0]); bs.forEach(function (o) { o.setAttribute('aria-pressed', o === b); }); chart(); }); });
+  });
+
+  // WebShop rules: show or hide the list
+  $('rules-open').addEventListener('click', function () {
+    var show = $('rules').hidden; $('rules').hidden = !show; this.setAttribute('aria-expanded', show); this.textContent = show ? 'Hide the admitted rules' : 'See the admitted rules';
+  });
+
+  // WeChat QR: native modal, so Esc closes it and focus returns to the button
+  var box = $('qr-box');
+  $('qr-open').addEventListener('click', function () { box.showModal(); });
+  $('qr-close').addEventListener('click', function () { box.close(); });
+  box.addEventListener('click', function (e) { // a click outside the panel also closes it
+    var r = box.getBoundingClientRect(); if (e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) box.close();
+  });
+
+  // copying the Email button's text gives the address
+  document.addEventListener('copy', function (e) {
+    var sel = getSelection(); if (!sel.rangeCount || sel.toString().trim() !== 'Email' || !sel.containsNode($('email'), true)) return;
+    e.clipboardData.setData('text/plain', $('email').getAttribute('data-address')); e.preventDefault();
+  });
+
+  pick(picked); testDraw(); gateReset(); chart(); open('locate');
+})();
+</script>
+            </body>
+            </html>
