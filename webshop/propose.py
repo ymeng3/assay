@@ -77,19 +77,17 @@ def parse(text):
 
 
 def ask(messages, k, max_tokens=16000):
-    """One proposer turn, thinking on.  If the thinking ran into the length limit, ask for the answer alone."""
+    """One proposer turn.  If the answer was cut off, ask for the answer alone."""
     def room(msgs, limit):
         return max(1024, min(limit, CONTEXT - sum(len(m["content"]) for m in msgs) // 3 - 320))
-    text, finish = chat(messages, 0.7, room(messages, max_tokens), thinking=True)
-    if not text.strip() and finish == "length":
-        text, finish = chat(messages, 0.7, room(messages, max_tokens), thinking=True, effort="medium")
-    answer = text.split("</think>", 1)[-1]
+    text, finish = chat(messages, 0.7, room(messages, max_tokens))
+    answer = text
     rules = parse(answer)
     if text.strip() and (not rules or (finish == "length" and any(not r["detect"] or not r["note"] for r in rules))):
         what = f"exactly {k} candidate(s)" if k > 1 else "exactly one candidate"
         extra = prompts.CUT_OFF.format(draft=text[-12000:], what=what)
         short = messages[:-1] + [{"role": "user", "content": messages[-1]["content"] + "\n\n" + extra}]
-        retry = chat(short, 0.7, room(short, 6000))[0].split("</think>", 1)[-1]
+        retry = chat(short, 0.7, room(short, 6000))[0]
         if parse(retry):
             return retry
     return answer
